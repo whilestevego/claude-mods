@@ -46,10 +46,12 @@ async function saveTitle($: EngineInterface, sessionId: string, title: string) {
   await $.fs.write(file, words)
 }
 
-async function newTitle($: EngineInterface, answer?: string) {
+async function newTitle($: EngineInterface, answer?: string, fresh = false) {
   const c = context(await $.session.messages())
-  if (c.prompts.length === 0) return ''
-  const r = await $.model.complete({ model: 'haiku', prompt: ask(c.prompts, answer ?? c.answer), maxTokens: 24 })
+  if (c.opening.length === 0) return ''
+  const current = await savedTitle($).catch(() => '')
+  const prompt = ask(c.opening, c.recent, answer ?? c.answer, current, fresh)
+  const r = await $.model.complete({ model: 'haiku', prompt, maxTokens: 24 })
   const words = r.isAnswered ? clean(r.text) : ''
   if (words) await saveTitle($, await $.session.id(), words).catch(() => {})
   return words
@@ -157,7 +159,7 @@ export const register: Register = on => {
     },
   }))
   on('sessionInfo.process', async $ => ({ value: await processOf($) }))
-  on('sessionInfo.newTitle', async ($, e) => ({ value: await newTitle($, e.answer) }))
+  on('sessionInfo.newTitle', async ($, e) => ({ value: await newTitle($, e.answer, e.fresh) }))
   on('sessionInfo.savedTitle', async ($, e) => ({ value: await savedTitle($, e.sessionId) }))
   on('sessionInfo.saveTitle', async ($, e) => ({ value: await saveTitle($, e.sessionId, e.title) }))
   on('sessionInfo.dialogFor', async ($, e) => ({ value: await dialogFor($, e.id) }))

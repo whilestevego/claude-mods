@@ -4,8 +4,11 @@ export type Copied = '' | 'name' | 'id' | 'worktree'
 export type SessionInfoNoun = {
   /** Claude's own process: its pid, and its tty such as `/dev/ttys004`. Empty strings when neither is found. */
   process: () => Promise<{ pid: string; tty: string }>
-  /** A new 4-word title from the transcript, saved for this conversation. `answer`: the reply that just ended. '' when there's nothing to summarize. */
-  newTitle: (args: { answer?: string }) => Promise<string>
+  /**
+   * A new 4-word title from the transcript, saved for this conversation. `answer`: the reply that just ended. `fresh`: a
+   * title different from the current one. '' when there's nothing to summarize.
+   */
+  newTitle: (args: { answer?: string; fresh?: boolean }) => Promise<string>
   /** The title saved for a conversation, this one when `sessionId` is left out. '' when there's none. */
   savedTitle: (args: { sessionId?: string }) => Promise<string>
   /** Saves `title` for a conversation, such as one a workspace reopens. */

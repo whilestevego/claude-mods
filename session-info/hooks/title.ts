@@ -10,22 +10,47 @@ export function clean(reply: string): string {
     .slice(0, 48)
 }
 
-/** Your last 10 requests and Claude's latest reply, from the transcript; markup-only messages (commands, notices) are skipped. */
-export function context(messages: ReadonlyArray<{ role: string; text: string }>): { prompts: string[]; answer: string } {
+/**
+ * Your first 3 requests (what the session set out to do), your last 7, and Claude's latest reply, from the transcript;
+ * markup-only messages (commands, notices) are skipped.
+ */
+export function context(messages: ReadonlyArray<{ role: string; text: string }>): {
+  opening: string[]
+  recent: string[]
+  answer: string
+} {
   const said = messages.filter(m => m.text.trim() && !m.text.trimStart().startsWith('<'))
+  const prompts = said.filter(m => m.role === 'user').map(m => m.text)
+  const opening = prompts.slice(0, 3)
   return {
-    prompts: said.filter(m => m.role === 'user').map(m => m.text).slice(-10),
+    opening,
+    recent: prompts.slice(Math.max(opening.length, prompts.length - 7)),
     answer: [...said].reverse().find(m => m.role === 'assistant')?.text ?? '',
   }
 }
 
-export function ask(prompts: readonly string[], answer: string): string {
+export function ask(
+  opening: readonly string[],
+  recent: readonly string[],
+  answer: string,
+  current = '',
+  fresh = false,
+): string {
   return [
-    'Recent requests in a coding session, oldest first:',
-    ...prompts.map(p => `- ${p.slice(0, 300)}`),
+    'A coding session. Its first requests, which set its goal:',
+    ...opening.map(p => `- ${p.slice(0, 400)}`),
+    ...(recent.length ? ['', 'Its latest requests, oldest first:', ...recent.map(p => `- ${p.slice(0, 200)}`)] : []),
     '',
-    `Latest reply (start): ${answer.slice(0, 600)}`,
+    `Latest reply (start): ${answer.slice(0, 300)}`,
     '',
-    'Summarize what this session is about in exactly 4 words, Title Case. Reply with the 4 words only.',
+    ...(current
+      ? [
+          `Current title: ${current}`,
+          fresh
+            ? 'Write a different title from the current one.'
+            : 'Keep the current title unless the overall goal of the session changed. Small follow-ups do not change it.',
+        ]
+      : []),
+    'Name the overall goal of the session in exactly 4 words, Title Case. Reply with the 4 words only.',
   ].join('\n')
 }

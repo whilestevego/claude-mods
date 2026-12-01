@@ -87,8 +87,8 @@ async function label($: EngineInterface, words: string) {
 }
 
 /** A new title from the transcript, which session-info saves for the conversation. `answer`: the reply that just ended. */
-async function retitle($: EngineInterface, answer?: string): Promise<string> {
-  const words = await $.sessionInfo.newTitle({ answer })
+async function retitle($: EngineInterface, answer?: string, fresh = false): Promise<string> {
+  const words = await $.sessionInfo.newTitle({ answer, fresh })
   if (words) await label($, words)
   return words
 }
@@ -220,7 +220,7 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'title' }, async $ => {
     titledAt = Date.now()
-    const words = await retitle($).catch(() => '')
+    const words = await retitle($, undefined, true).catch(() => '')
     return { text: words ? `Tab title: ${words}` : 'Nothing to summarize yet: send a message first.' }
   })
 

@@ -11,12 +11,16 @@ test('clean', () => {
 })
 
 test('ask keeps it short', () => {
-  const q = ask(Array(10).fill('x'.repeat(1000)), 'y'.repeat(1000))
+  const q = ask(Array(3).fill('x'.repeat(1000)), Array(7).fill('z'.repeat(1000)), 'y'.repeat(1000), 'Old Title Here Now')
   expect(q.length).toBeLessThan(4000)
   expect(q).toContain('exactly 4 words')
+  expect(q).toContain('Current title: Old Title Here Now')
+  expect(ask(['a'], [], 'b')).not.toContain('Current title')
+  expect(ask(['a'], [], 'b', 'Old')).toContain('Keep the current title')
+  expect(ask(['a'], [], 'b', 'Old', true)).toContain('different title')
 })
 
-test('context: the last 10 requests and the latest reply, skipping markup', () => {
+test('context: the first 3 and last 7 requests and the latest reply, skipping markup', () => {
   const messages = [
     ...Array.from({ length: 12 }, (_, i) => ({ role: 'user', text: `ask ${i}` })),
     { role: 'user', text: '<command-name>/title</command-name>' },
@@ -26,7 +30,9 @@ test('context: the last 10 requests and the latest reply, skipping markup', () =
     { role: 'assistant', text: '' },
   ]
   const c = context(messages)
-  expect(c.prompts).toEqual(Array.from({ length: 10 }, (_, i) => `ask ${i + 2}`))
+  expect(c.opening).toEqual(['ask 0', 'ask 1', 'ask 2'])
+  expect(c.recent).toEqual(Array.from({ length: 7 }, (_, i) => `ask ${i + 5}`))
   expect(c.answer).toBe('last answer')
-  expect(context([])).toEqual({ prompts: [], answer: '' })
+  expect(context(messages.slice(0, 4)).recent).toEqual(['ask 3'])
+  expect(context([])).toEqual({ opening: [], recent: [], answer: '' })
 })

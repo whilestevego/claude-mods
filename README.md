@@ -113,9 +113,9 @@ Everything else is one command, `/say`:
 Ties Claude into the [Ghostty](https://ghostty.org) terminal. All its settings start with
 "Ghostty" in `/config`.
 
-- **Tab title:** a 4-word summary of what the session is about, from your last 10
-  messages and Claude's latest reply, updated every few minutes as it goes. `/title` gets
-  a new one right away. A resumed session gets its old title back.
+- **Tab title:** a 4-word summary of what the session is about, from your first 3 and
+  last 7 messages and Claude's latest reply, updated every few minutes as it goes. It keeps
+  the current title unless the goal of the session changed. `/title` makes a new one right away. A resumed session gets its old title back.
 - **Tab progress bar:** shows while Claude works, and turns red when a command fails.
 - **❓ waiting on you:** a ❓ in the tab title when Claude needs a permission or an answer.
   The notify mod sends the notification.
