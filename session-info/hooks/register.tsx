@@ -79,13 +79,14 @@ const finished = new Set<string>()
  * Mods hear neither classic.PermissionRequest nor classic.Notification while a dialog is up (checked on 2.1.301),
  * so the session record is the only sign.
  */
-function dialogFor($: EngineInterface, id: string): Promise<boolean> {
+function dialogFor($: EngineInterface, id: string, next: { signal: AbortSignal; budget: { remainingMs: number } }): Promise<boolean> {
   const watch = dialogs.get(id) ?? (async () => {
     const [{ pid }, home] = await Promise.all([processOf($), homeOf($)])
     if (!pid || !home) return false
-    // ponytail: polls every half second, 10 minutes at most; an event for the dialog would replace it.
-    for (let i = 0; i < 1200; i++) {
-      await $.clock.sleep(500)
+    // $.clock.sleep spends the hook's own budget (10 s), and a hook that outruns it lingers until the mod is unloaded.
+    // ponytail: a dialog that opens after the budget (a slow auto-mode check) goes unseen; an event for the dialog would fix it.
+    while (next.budget.remainingMs > 1500) {
+      await $.clock.sleep(500, { signal: next.signal })
       if (finished.has(id)) return false
       if (asksPermission(await $.fs.read(`${home}/.claude/sessions/${pid}.json`).catch(() => ''))) return true
     }
@@ -162,7 +163,7 @@ export const register: Register = on => {
   on('sessionInfo.newTitle', async ($, e) => ({ value: await newTitle($, e.answer, e.fresh) }))
   on('sessionInfo.savedTitle', async ($, e) => ({ value: await savedTitle($, e.sessionId) }))
   on('sessionInfo.saveTitle', async ($, e) => ({ value: await saveTitle($, e.sessionId, e.title) }))
-  on('sessionInfo.dialogFor', async ($, e) => ({ value: await dialogFor($, e.id) }))
+  on('sessionInfo.dialogFor', async ($, e, next) => ({ value: await dialogFor($, e.id, next) }))
 
   // A call that ran or was refused no longer waits on a dialog. Passed on untouched if this fails.
   on('tool.call', async ($, e, next) => {

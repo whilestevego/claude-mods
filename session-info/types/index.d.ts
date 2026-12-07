@@ -13,7 +13,7 @@ export type SessionInfoNoun = {
   savedTitle: (args: { sessionId?: string }) => Promise<string>
   /** Saves `title` for a conversation, such as one a workspace reopens. */
   saveTitle: (args: { sessionId: string; title: string }) => Promise<void>
-  /** True once Claude Code's permission dialog is up for call `id`; false once the call ran or was refused, or after 10 minutes. */
+  /** True once Claude Code's permission dialog is up for call `id`; false once the call ran or was refused, or when the hook's budget (about 10 s) runs out. */
   dialogFor: (args: { id: string }) => Promise<boolean>
 }
 
