@@ -146,6 +146,8 @@ let wantedPointer = 'default'
 let sentPointer = 'default'
 
 const copied = atom({ plugin: 'session-info', key: 'copied' } as const, '' as Copied)
+// The API has no getter for the session's effort, so the footer shows the level of the main loop's latest request.
+const effort = atom({ plugin: 'session-info', key: 'effort' } as const, '')
 
 export const register: Register = on => {
   // $.sessionInfo, for other mods. The noun's own methods hold no `$`, so the hooks below, which have one, answer.
@@ -175,6 +177,16 @@ export const register: Register = on => {
     }
   }).catch(($, e, next) => next(e))
 
+  on('turn.step', async function* ($, e, next) {
+    if (!e.agentId) {
+      const level = e.effort === undefined ? '' : String(e.effort)
+      if (level !== (await read($, effort))) await update($, effort, () => level)
+    }
+    return yield* next(e)
+  }).catch(async function* ($, e, next) {
+    return yield* next(e)
+  })
+
   // The footer's mode labels: no plugin-name prefix, always visible, and the id follows /clear.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     if (e.surface !== 'terminal' && e.surface !== 'desktop') return next(e) // no Client elsewhere
@@ -184,6 +196,7 @@ export const register: Register = on => {
     const worktree = await worktreeOf($)
     const model = (await $.session.model()).replace(/^claude-/, '')
     const whichCopied = await read($, copied)
+    const level = await read($, effort)
     // Pass the footer on with no mode labels, since this hook draws them itself. Other mods can then add their
     // own items after these.
     const rest = await next({ ...e, props: { ...e.props, modes: [] } })
@@ -197,6 +210,7 @@ export const register: Register = on => {
         {worktree && <Text> </Text>}
         {worktree && <Client key="worktree" module="./sid.tsx" props={{ emoji: '🌳', text: worktree, copied: whichCopied === 'worktree' }} />}
         {model && <Text> 🧠 {model}</Text>}
+        {level && <Text> 💭 {level}</Text>}
         {rest}
       </Box>
     )

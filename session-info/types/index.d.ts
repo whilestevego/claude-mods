@@ -22,6 +22,6 @@ declare module 'claude-code' {
     sessionInfo: SessionInfoNoun
   }
   interface PluginState {
-    'session-info': { copied: Copied }
+    'session-info': { copied: Copied; effort: string }
   }
 }
